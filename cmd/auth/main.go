@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/zzzeroVal/go_forum_style_platform/internal/auth"
 	"github.com/zzzeroVal/go_forum_style_platform/internal/auth/httpapi"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -22,7 +23,9 @@ func main() {
 		log.Fatalf("ping database: %v", err)
 	}
 
-	err = http.ListenAndServe(":9099", httpapi.NewRouter())
+	userRepo := auth.NewUserRepository(db)
+
+	err = http.ListenAndServe(":9099", httpapi.NewRouter(userRepo))
 	if err != nil {
 		log.Fatalf("start HTTP server: %v", err)
 	}

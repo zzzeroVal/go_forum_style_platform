@@ -2,7 +2,7 @@ package auth
 
 import (
 	"database/sql"
-	"errors"
+	"fmt"
 )
 
 type UserRepository struct {
@@ -10,9 +10,15 @@ type UserRepository struct {
 }
 
 func NewUserRepository(db *sql.DB) *UserRepository {
-	return nil
+	repo := &UserRepository{db: db}
+	return repo
 }
 
 func (rep *UserRepository) SaveUser(u User) (int, error) {
-	return 0, errors.New("save user: not implemented")
+	row := rep.db.QueryRow("INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id", u.Email, u.PasswordHash)
+	var userID int
+	if err := row.Scan(&userID); err != nil {
+		return 0, fmt.Errorf("save user: %w", err)
+	}
+	return userID, nil
 }
