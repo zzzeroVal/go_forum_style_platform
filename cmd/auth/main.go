@@ -13,6 +13,12 @@ import (
 )
 
 func main() {
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		log.Fatalf("jwt secret not set")
+	}
+	jwtGenerator := auth.NewJWTGenerator(jwtSecret)
+
 	db, err := sql.Open("pgx", os.Getenv("DATABASE_URL"))
 	if err != nil {
 		log.Fatalf("open database: %v", err)
@@ -25,7 +31,7 @@ func main() {
 
 	userRepo := auth.NewUserRepository(db)
 
-	err = http.ListenAndServe(":9099", httpapi.NewRouter(userRepo))
+	err = http.ListenAndServe(":9099", httpapi.NewRouter(userRepo, jwtGenerator))
 	if err != nil {
 		log.Fatalf("start HTTP server: %v", err)
 	}

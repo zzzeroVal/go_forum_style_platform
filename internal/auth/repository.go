@@ -22,3 +22,12 @@ func (rep *UserRepository) SaveUser(u User) (int, error) {
 	}
 	return userID, nil
 }
+
+func (rep *UserRepository) GetUserByEmail(email string) (User, error) {
+	row := rep.db.QueryRow("SELECT id, email, password_hash FROM users WHERE email = $1", email)
+	var u User
+	if err := row.Scan(&u.UserID, &u.Email, &u.PasswordHash); err != nil {
+		return User{}, err
+	}
+	return u, nil
+}

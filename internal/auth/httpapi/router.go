@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"log"
@@ -10,16 +11,17 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-type registrationRequest struct {
+type credentialsRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 }
-type registrationHandler struct {
-	userRepo *auth.UserRepository
+type authHandler struct {
+	userRepo     *auth.UserRepository
+	jwtGenerator *auth.JWTGenerator
 }
 
-func (h *registrationHandler) registration(resp http.ResponseWriter, req *http.Request) {
-	var data registrationRequest
+func (h *authHandler) registration(resp http.ResponseWriter, req *http.Request) {
+	var data credentialsRequest
 	decoder := json.NewDecoder(req.Body)
 	err := decoder.Decode(&data)
 	if err != nil {
@@ -58,10 +60,57 @@ func (h *registrationHandler) registration(resp http.ResponseWriter, req *http.R
 		return
 	}
 }
+func (h *authHandler) authentication(resp http.ResponseWriter, req *http.Request) {
+	var data credentialsRequest
+	decoder := json.NewDecoder(req.Body)
+	err := decoder.Decode(&data)
+	if err != nil {
+		resp.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	user, err := h.userRepo.GetUserByEmail(data.Email)
+	if errors.Is(err, sql.ErrNoRows) { // вот тут вообще не понял сначала момент, что нужно учитывать ошибку sql.ErrNoRows
+		resp.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	if err != nil {
+		resp.WriteHeader(http.StatusInternalServerError)
+		log.Printf("get user for login: %v", err)
+		return
+	}
+	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(data.Password))
+	if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+		resp.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	if err != nil {
+		resp.WriteHeader(http.StatusInternalServerError)
+		log.Printf("verify password hash: %v", err)
+		return
+	}
+	accessToken, err := h.jwtGenerator.GetUserToken(user.UserID)
+	if err != nil {
+		resp.WriteHeader(http.StatusInternalServerError)
+		log.Printf("bad token: %v", err)
+		return
+	}
+	resp.Header().Set("Content-Type", "application/json")
+	response := map[string]string{
+		"token": accessToken,
+	}
+	err = json.NewEncoder(resp).Encode(response)
+	if err != nil {
+		log.Printf("error: %v", err)
+	}
+}
 
-func NewRouter(repo *auth.UserRepository) *http.ServeMux {
-	handler := registrationHandler{userRepo: repo}
+func NewRouter(repo *auth.UserRepository, jwt *auth.JWTGenerator) *http.ServeMux {
+	handler := authHandler{
+		userRepo:     repo,
+		jwtGenerator: jwt,
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /registration", handler.registration)
+	mux.HandleFunc("POST /authentication", handler.authentication)
 	return mux
 }
