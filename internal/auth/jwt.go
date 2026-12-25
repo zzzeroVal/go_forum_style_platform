@@ -12,8 +12,7 @@ type JWTGenerator struct {
 }
 
 func NewJWTGenerator(key string) *JWTGenerator {
-	generator := &JWTGenerator{signingKey: key}
-	return generator
+	return &JWTGenerator{signingKey: key}
 }
 
 func (j *JWTGenerator) GetUserToken(userID int) (string, error) {
@@ -24,4 +23,21 @@ func (j *JWTGenerator) GetUserToken(userID int) (string, error) {
 	}
 	userToken := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	return userToken.SignedString([]byte(j.signingKey))
+}
+
+func (j *JWTGenerator) CheckUserToken(jwtToken string) (int, error) {
+	claims := jwt.RegisteredClaims{}
+
+	_, err := jwt.ParseWithClaims(jwtToken, &claims,
+		func(token *jwt.Token) (any, error) {
+		return []byte(j.signingKey), nil
+	}, jwt.WithValidMethods([]string{"HS256"}), jwt.WithExpirationRequired())
+	if err != nil {
+		return 0, err
+	}
+	userID, err := strconv.Atoi(claims.Subject)
+	if err != nil {
+		return 0, err
+	}
+	return userID, nil
 }

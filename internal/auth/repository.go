@@ -10,8 +10,7 @@ type UserRepository struct {
 }
 
 func NewUserRepository(db *sql.DB) *UserRepository {
-	repo := &UserRepository{db: db}
-	return repo
+	return &UserRepository{db: db}
 }
 
 func (rep *UserRepository) SaveUser(u User) (int, error) {

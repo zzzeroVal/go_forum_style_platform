@@ -30,8 +30,9 @@ func main() {
 	}
 
 	userRepo := auth.NewUserRepository(db)
+	userService := auth.NewService(userRepo, jwtGenerator)
 
-	err = http.ListenAndServe(":9099", httpapi.NewRouter(userRepo, jwtGenerator))
+	err = http.ListenAndServe(":9099", httpapi.NewRouter(userService))
 	if err != nil {
 		log.Fatalf("start HTTP server: %v", err)
 	}
