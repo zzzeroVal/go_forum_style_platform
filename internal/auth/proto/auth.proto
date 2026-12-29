@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+option go_package = "github.com/zzzeroVal/go_forum_style_platform/internal/auth/proto";
+
+package proto;
+
+message CheckTokenRequest{
+	string jwtToken = 1;
+}
+
+message CheckTokenResponse{
+	int32 userID = 1;
+}
+
+service AuthService{
+	rpc CheckToken(CheckTokenRequest) returns (CheckTokenResponse){}
+}

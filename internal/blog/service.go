@@ -2,8 +2,6 @@ package blog
 
 import (
 	"errors"
-
-	"github.com/zzzeroVal/go_forum_style_platform/internal/auth"
 )
 
 var (
@@ -11,14 +9,12 @@ var (
 )
 
 type Service struct {
-	articleRepo  *ArticleRepository
-	jwtGenerator *auth.JWTGenerator
+	articleRepo *ArticleRepository
 }
 
-func NewService(articleRepo *ArticleRepository, jwtGenerator *auth.JWTGenerator) *Service {
+func NewService(articleRepo *ArticleRepository) *Service {
 	return &Service{
-		articleRepo:  articleRepo,
-		jwtGenerator: jwtGenerator,
+		articleRepo: articleRepo,
 	}
 }
 

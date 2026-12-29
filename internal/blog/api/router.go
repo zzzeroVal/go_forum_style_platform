@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/zzzeroVal/go_forum_style_platform/internal/auth/proto"
 	"github.com/zzzeroVal/go_forum_style_platform/internal/blog"
 )
 
@@ -29,11 +30,12 @@ func (h *blogHandler) createArticle(resp http.ResponseWriter, req *http.Request)
 	return
 }
 
-func NewRouter(articlesService *blog.Service) *http.ServeMux {
+func NewRouter(articlesService *blog.Service, client proto.AuthServiceClient) *http.ServeMux {
 	handler := blogHandler{
 		articlesService: articlesService,
 	}
+	createArticleHandler := AuthMiddleware(http.HandlerFunc(handler.createArticle), client)
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /articles", handler.createArticle)
+	mux.Handle("POST /articles", createArticleHandler)
 	return mux
 }
