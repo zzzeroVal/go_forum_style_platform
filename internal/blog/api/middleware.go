@@ -1,10 +1,13 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
 	"github.com/zzzeroVal/go_forum_style_platform/internal/auth/proto"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func AuthMiddleware(next http.Handler, client proto.AuthServiceClient) http.Handler {
@@ -26,12 +29,17 @@ func AuthMiddleware(next http.Handler, client proto.AuthServiceClient) http.Hand
 			resp.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		_, err := client.CheckToken(req.Context(), &proto.CheckTokenRequest{JwtToken: data[1]}) // todo нужно обработать токен который к нам приходит
-		if err != nil {
+		tokenResponse, err := client.CheckToken(req.Context(), &proto.CheckTokenRequest{JwtToken: data[1]})
+		if status.Code(err) == codes.Unauthenticated {
 			resp.WriteHeader(http.StatusUnauthorized)
 			return
 		}
-
-		next.ServeHTTP(resp, req)
+		if err == nil {
+			ctx := context.WithValue(req.Context(), "userID", tokenResponse.UserID)
+			next.ServeHTTP(resp, req.WithContext(ctx))
+			return
+		}
+		resp.WriteHeader(http.StatusServiceUnavailable)
+		return
 	})
 }

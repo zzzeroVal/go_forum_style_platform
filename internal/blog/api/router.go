@@ -26,6 +26,11 @@ func (h *blogHandler) createArticle(resp http.ResponseWriter, req *http.Request)
 		resp.WriteHeader(http.StatusBadRequest)
 		return
 	}
+	_, ok := req.Context().Value("userID").(int32)
+	if !ok {
+		resp.WriteHeader(http.StatusInternalServerError)
+		return
+	}
 	resp.WriteHeader(http.StatusNotImplemented)
 	return
 }
